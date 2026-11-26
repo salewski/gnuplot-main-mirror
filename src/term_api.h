@@ -408,7 +408,7 @@ enum { UNSET = -1, no = 0, yes = 1 };
 /* the terminal info structure, being the heart of the whole module */
 extern struct termentry *term;
 /* Options string of the currently used terminal driver */
-extern char term_options[];
+extern char term_options[MAX_LINE_LEN+1];
 /* access head length + angle without changing API */
 extern int curr_arrow_headlength;
 /* angle in degrees */

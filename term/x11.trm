@@ -743,17 +743,19 @@ X11_options()
 	strncat(term_options, "\"", sizeof(term_options)-strlen(term_options)-1);
 	c_token = save_token;
     }
-    if (set_size != UNSET)
-	sprintf(term_options + strlen(term_options),
-	      " size %d,%d ", X11_SIZE_X,X11_SIZE_Y);
-
     if (set_position != UNSET)
 	sprintf(term_options + strlen(term_options),
 	      " position %d,%d ", X11_POSITION_X,X11_POSITION_Y);
 
+    /* Always report size.
+     * Place this last so that it is easy to overwrite later if it
+     * is changed interactively by resizing the window.
+     */
+    snprintf(term_options + strlen(term_options), sizeof(term_options) - strlen(term_options),
+	    " size %d, %d ", X11_SIZE_X, X11_SIZE_Y);
+
     X11_update_opts();
 }
-
 
 void
 x11_raise_terminal_window(int number)

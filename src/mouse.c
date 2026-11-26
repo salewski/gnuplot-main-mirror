@@ -3064,6 +3064,15 @@ do_event(struct gp_event_t *ge)
 	    X11_vchar_saved = ge->par2;
 	    X11_ymax_saved = (double)term->xmax * (double)ge->my / fabs((double)ge->mx);
 
+	    /* Always track the current window size */
+	    if (1) {
+		char *reported_size = strstr(term_options, " size ");
+		if (!reported_size)
+		    reported_size = term_options + strlen(term_options);
+		snprintf(reported_size, sizeof(term_options) - strlen(term_options),
+			" size %d, %d ", abs((int)ge->mx), (int)ge->my);
+	    }
+
 	    /* If mx < 0, we simply save the values for future use, and move on */
 	    if (ge->mx < 0) {
 		break;
