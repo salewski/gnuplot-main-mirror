@@ -1623,6 +1623,7 @@ arrow_parse(
 	} else {
 	    arrow_use_properties(arrow, int_expression());
 	}
+	lp_parse(&(arrow->lp_properties), LP_ADHOC, FALSE);
 	return;
     }
 

@@ -16868,7 +16868,7 @@ Ffigure_polar_grid
  If `default` is given all arrow style parameters are set to their default
  values.
 
- If the linestyle <index> already exists, only the given parameters are
+ If arrow style <index> already exists, only the given parameters are
  changed while all others are preserved.  If not, all undefined values are
  set to the default values.
 
