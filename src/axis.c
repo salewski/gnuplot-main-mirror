@@ -3107,12 +3107,18 @@ store_and_update_range(
     if ((curval < axis->min)
     &&  ((curval <= axis->max) || (axis->max == -VERYLARGE))) {
 	if (axis->autoscale & AUTOSCALE_MIN)	{
-	    axis->min = curval;
-	    if (axis->min_constraint & CONSTRAINT_LOWER) {
-		if (axis->min_lb > curval) {
-		    axis->min = axis->min_lb;
-		    *type = OUTRANGE;
-		    return OUTRANGE;
+	    if ((axis->autoscale & AUTOSCALE_MAX)
+	    &&  (axis->max_constraint & CONSTRAINT_UPPER)
+	    &&  (curval > axis->max_ub)) {
+		/* don't set as the minimum if it's above the autoscale limit maximum */
+	    } else {
+		axis->min = curval;
+		if (axis->min_constraint & CONSTRAINT_LOWER) {
+		    if (axis->min_lb > curval) {
+			axis->min = axis->min_lb;
+			*type = OUTRANGE;
+			return OUTRANGE;
+		    }
 		}
 	    }
 	} else if (curval != axis->max) {
