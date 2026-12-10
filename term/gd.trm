@@ -100,7 +100,7 @@
  *	  After that the repeated composition of the brush wipes out the transparency.
  *
  * Ethan Merritt Jan 2023:
- *	Newer antialiasing support in gdlib makes it actually work with the native
+ *	Newer antialiasing support in gd library makes it actually work with the native
  *	implementation for linewidth > 1.  But it requires truecolor.
  *	Conversely, using the brush alternative (via "rounded") has become very slow.
  * CHANGE:
@@ -555,7 +555,6 @@ image_do_crop (void)
 	}
 	bg = gdImageColorAllocateAlpha(im_crop,255,255,255,127);
 
-	/* FIXME: getting black background for truecolor & transparent */
 	gdImagePaletteCopy(im_crop, png_state.image);
 	if (png_state.flags & PNG_USE_TRANSPARENT) {
 	    gdImageColorTransparent(im_crop, bg);
@@ -4242,7 +4241,7 @@ START_HELP(sixelgd)
 " lines drawn.  They are multiplied by values requested in drawing commands.",
 " Dashed lines are supported only in truecolor mode.",
 "",
-" The details of font selection in the gdlib terminals are complicated.",
+" The details of font selection in the libgd terminals are complicated.",
 " For more information please see `fonts`.",
 "",
 " The `scale` option applies an additional global multiplier to line widths,",
@@ -4402,7 +4401,7 @@ START_HELP(kittygd)
 "",
 " The `kittygd` terminal generates in-window output on terminal emulators",
 " that support the kitty graphics protocol.  The plot is composed using the",
-" gdlib library. By default the library creates a 24-bit RGB png image that",
+" gd library. By default the library creates a 24-bit RGB png image that",
 " is mapped down onto 256 colors (`truecolor`) for output.",
 " `notruecolor` restricts the output to fewer colors but there is no obvious",
 " advantage to this.",

@@ -689,11 +689,10 @@ D epi_data 1
  may change at any time, you should also check the "last modified" date
  reported on startup or by `gnuplot --version`.
 
- Here is a partial list of features under development that have not yet
- appeared in a stable release. Items near the top of the list may be
+ Here is a partial list of features under development that were not included in
+ the initial release of version 6.0. Items near the top of the list may be
  back-ported to an incremental update of the stable version (6.0.x).
- Items near the bottom of the list may not appear in a stable release before
- version 6.2.
+ Items near the bottom may not appear in a stable release before version 6.2.
 #start
 #b New 2D plot style `with hsteps` allows construction of step-like plots with
 ## a variety of representations in addition to those offered by existing styles
@@ -735,10 +734,13 @@ D epi_data 1
 ## See `new multiplots`. (in 6.0.5)
 #b pm3d coloring for 3D polygons (e.g. Delaunay tessellation of surfaces).
 ## See `delaunay`.
-#b Alternatives to gdlib for handling image files as data
+#b Alternatives to the gd library for handling image files as data
 #b "linestyle variable"
 #b Named palette "magma" from the viridis family of palettes
 #b Deprecation of the "sample" keyword
+#b Re-worked terminal drivers based on th gd library (png jpeg gif sixel kitty).
+## This has greatly improved the rendering of dashed lines, variable line width,
+## and anti-aliasing for these terminals.
 #b New category of graphical objects called "marks" that allow definition
 ## of complex symbols used in plots.  See `marks`.
 #b Generic terminal option "scale" that proportionally increases or decreases
@@ -3645,14 +3647,14 @@ C ... and restart the table:
 =gif
 =sixel
  Font handling for the png, gif, jpeg, and sixelgd terminals is done by the
- libgd library.  At a minimum it provides five basic fonts named `tiny`,
+ gd library.  At a minimum it provides five basic fonts named `tiny`,
  `small`, `medium`, `large`, and `giant` that cannot be scaled or rotated.
  Use one of these keywords instead of the `font` keyword. E.g.
       set term png tiny
 
- On many systems libgd can also use generic font handling provided by the
- fontconfig tools (see `fontconfig`).
- On most systems without fontconfig, libgd provides access to Adobe fonts
+ On many systems the gd library can also use generic font handling provided by
+ the fontconfig tools (see `fontconfig`).
+ On most systems without fontconfig, gd provides access to Adobe fonts
  (*.pfa *.pfb) and to TrueType fonts (*.ttf).  You must give the name of the
  font file, not the name of the font inside it, in the form "<face> {,<size>}".
  <face> is either the full pathname to the font file, or the first part of a
@@ -9086,7 +9088,7 @@ Ffigure_zerror
 ?filetype png
 ?filetype gif
 ?filetype jpeg
- If gnuplot was configured to use the libgd library for png/gif/jpeg output,
+ If gnuplot was configured to use the gd library for png/gif/jpeg output,
  then it can also be used to read these same image types as binary files.
  You can use an explicit command
        plot 'file.png' binary filetype=png
@@ -12879,7 +12881,7 @@ D heatmap_points 3
 #b the directory provided in environmental variable GNUPLOT_FONTPATH
 #end
 
- Note: The search path for fonts specified by filename for the libgd terminals
+ Note: The search path for fonts specified by filename for the gd terminals
  (png gif jpeg sixel) is controlled by environmental variable GDFONTPATH.
 3 format
 ?commands set format
@@ -19277,7 +19279,6 @@ Ffigure_walls
  immediate execution is to use the `system` command or the shortcut `!`.
  See also `backquotes` and `system`.
 2 show
-?commands show
 ?
  Most `set` commands have a corresponding show command with no special options.
  For example
