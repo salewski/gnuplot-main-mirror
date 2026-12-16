@@ -3495,6 +3495,9 @@ eval_plots()
 		case SMOOTH_CUMULATIVE_NORMALISED:
 		    restore_autoscaled_ranges(&axis_array[this_plot->x_axis], &axis_array[this_plot->y_axis]);
 		    break;
+		case SMOOTH_KDENSITY:
+		    restore_autoscaled_ranges(NULL, &axis_array[this_plot->y_axis]);
+		    break;
 		default:
 		    break;
 		}
