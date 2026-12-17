@@ -544,10 +544,10 @@ boundary(struct curve_points *plots, int count)
 	y2tic_textwidth = 0;
     }
 
-    /* EAM May 2009
-     * Check to see if any xtic labels are so long that they extend beyond
+    /* Check to see if any xtic labels are so long that they extend beyond
      * the right boundary of the plot. If so, allow extra room in the margin.
      * If the labels are too long to fit even with a big margin, too bad.
+     * FIXME: Why not do the same for x2tic labels?
      */
     if (axis_array[FIRST_X_AXIS].ticdef.def.user) {
 	struct ticmark *tic = axis_array[FIRST_X_AXIS].ticdef.def.user;
@@ -558,19 +558,24 @@ boundary(struct curve_points *plots, int count)
 
 	while (tic) {
 	    if (tic->label) {
-		double xx;
+		AXIS *xaxis = &axis_array[FIRST_X_AXIS];
 		int length = estimate_strlen(tic->label, NULL)
-			   * cos(DEG2RAD * (double)(axis_array[FIRST_X_AXIS].tic_rotate))
+			   * cos(DEG2RAD * (double)(xaxis->tic_rotate))
 			   * term->h_char;
+		if (xaxis->manual_justify) {
+		    if (xaxis->tic_pos == RIGHT)
+			length = -length;
+		    if (xaxis->tic_pos == CENTRE)
+			length = abs(length) / 2;
+		}
 
-		if (inrange(tic->position,
-		    axis_array[FIRST_X_AXIS].set_min,
-		    axis_array[FIRST_X_AXIS].set_max)) {
-			xx = axis_log_value_checked(FIRST_X_AXIS, tic->position, "xtic");
-			xx = map_x(xx);
-			xx += (axis_array[FIRST_X_AXIS].tic_rotate) ? length : length /2;
-			if (maxrightlabel < xx)
-			    maxrightlabel = xx;
+		if (inrange(tic->position, xaxis->set_min, xaxis->set_max)) {
+		    double xx;
+		    xx = axis_log_value_checked(FIRST_X_AXIS, tic->position, "xtic");
+		    xx = map_x(xx);
+		    xx += (xaxis->tic_rotate) ? length : length /2;
+		    if (maxrightlabel < xx)
+			maxrightlabel = xx;
 		}
 	    }
 	    tic = tic->next;
