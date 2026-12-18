@@ -573,7 +573,7 @@ boundary(struct curve_points *plots, int count)
 		    double xx;
 		    xx = axis_log_value_checked(FIRST_X_AXIS, tic->position, "xtic");
 		    xx = map_x(xx);
-		    xx += (xaxis->tic_rotate) ? length : length /2;
+		    xx += (xaxis->tic_rotate || xaxis->manual_justify) ? length : length /2;
 		    if (maxrightlabel < xx)
 			maxrightlabel = xx;
 		}
