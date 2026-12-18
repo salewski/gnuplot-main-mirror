@@ -7057,11 +7057,14 @@ static void x11_update_key_box( plot_struct *plot, unsigned int x, unsigned int 
 {
 	x11BoundingBox *bb;
 	if (plot->x11_max_key_boxes <= x11_cur_plotno) {
+		/* Initialize every newly allocated entry, including any
+		 * lower-numbered plots that did not draw a key sample */
+		int old_max = plot->x11_max_key_boxes;
 		plot->x11_max_key_boxes = x11_cur_plotno + 10;
 		plot->x11_key_boxes = (x11BoundingBox *)realloc(plot->x11_key_boxes,
 				plot->x11_max_key_boxes * sizeof(x11BoundingBox));
-		x11_initialize_key_boxes(plot, x11_cur_plotno);
-		x11_initialize_hidden(plot, x11_cur_plotno);
+		x11_initialize_key_boxes(plot, old_max);
+		x11_initialize_hidden(plot, old_max);
 	}
 	bb = &(plot->x11_key_boxes[x11_cur_plotno]);
 	if (x < bb->left)  bb->left = x;
