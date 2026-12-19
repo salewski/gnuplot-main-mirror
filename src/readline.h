@@ -56,6 +56,9 @@
      *		nextchar = getchar()
      */
     extern EditLine *el;
+    /* el is created on first use, not at startup, so that a gnuplot started
+     * in the background does not touch the tty (and get SIGTTOU) early. */
+    extern void _el_init_lazy(void);
 #endif
 
 /* Work-around for editline's use of wchar_t rather than UTF-8 */
@@ -64,6 +67,7 @@
 	int ierr;				\
 	wchar_t nextchar;			\
 	if (!interactive) return getchar();	\
+	_el_init_lazy();			\
 	ierr = el_wgetc(el, &nextchar);		\
 	return (ierr==1 ? (int)nextchar : 0);	\
     }

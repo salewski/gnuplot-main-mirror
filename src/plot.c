@@ -320,7 +320,10 @@ main(int argc_orig, char **argv)
 #if defined(HAVE_LIBEDITLINE)
     rl_readline_name = "Gnuplot";
     rl_terminal_name = getenv("TERM");
-    el = el_init("gnuplot", stdin, stdout, stderr);
+    /* Do not call el_init() here: it modifies the terminal settings, so a
+     * gnuplot started in the background ("gnuplot file.gp &") would be
+     * stopped by SIGTTOU before it plotted anything.  The EditLine handle
+     * is created on first use in getc_wrapper(). */
     history_init();
 #endif
 

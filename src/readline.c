@@ -67,6 +67,13 @@
 
 #if defined(HAVE_LIBEDITLINE)
 EditLine *el = NULL;
+
+void
+_el_init_lazy(void)
+{
+    if (!el)
+	el = el_init("gnuplot", stdin, stdout, stderr);
+}
 #endif
 
 /*
@@ -130,6 +137,7 @@ getc_wrapper(FILE* fp)
 	else {
 	    int ierr;
 	    wchar_t wc;
+	    _el_init_lazy();
 	    ierr = el_wgetc(el, &wc);
 	    c = (ierr == 1) ? (int)wc : EOF ;
 	}
