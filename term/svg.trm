@@ -1827,7 +1827,7 @@ SVG_filled_polygon(int points, gpiPoint* corners)
 	    fprintf(gpoutfile," fill = '%s'", SVG_pens[0].color);
 	    break;
 	case FS_SOLID: /* solid fill */
-	    if (fillpar >= 0 && fillpar < 100) {
+	    if (SVG_alpha == 0 && fillpar >= 0 && fillpar < 100) {
 		/* partial saturation;   0 -> 100 maps to white -> color */
 		double fade = fillpar * 0.01;
 		double bkg = 255. * (1 - fade);
@@ -1839,6 +1839,8 @@ SVG_filled_polygon(int points, gpiPoint* corners)
 	    } else {
 		SVG_StyleFillColor();
 	    }
+	    if (SVG_alpha != 0.0)
+		fprintf(gpoutfile, " fill-opacity='%4.2f' ", 1.0 - SVG_alpha);
 	    break;
 	case FS_TRANSPARENT_SOLID:
 	    SVG_StyleFillColor();
