@@ -69,10 +69,18 @@
 EditLine *el = NULL;
 
 void
+_el_reset_atexit(void)
+{
+    el_end(el);
+}
+
+void
 _el_init_lazy(void)
 {
-    if (!el)
+    if (!el) {
 	el = el_init("gnuplot", stdin, stdout, stderr);
+	gp_atexit(_el_reset_atexit);
+    }
 }
 #endif
 
