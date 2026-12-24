@@ -397,11 +397,13 @@ history_find_by_number(int n)
 }
 
 
-/* finds and returns a command from the history which starts with <cmd>
- * Returns NULL if nothing found
+/* Finds and returns a command from the history that starts with <cmd>.
+ * Returns NULL if nothing found.
  *
  * Peter Weilbacher, 28Jun2004
+ * EAM 2026 - rewrote LIBEDITLINE sections to work with libedit v3.1
  */
+#if defined(HAVE_LIBEDITLINE)
 const char *
 history_find(char *cmd)
 {
@@ -409,26 +411,72 @@ history_find(char *cmd)
 	return NULL;
 
     /* Start at latest entry */
-#if !defined(HAVE_LIBEDITLINE)
+    history_set_pos(history_length-1);
+
+    for (HIST_ENTRY *entry = current_history();
+	 entry && entry->line;
+	 entry = previous_history()
+        ) {
+	if (!strncmp(cmd, entry->line, strlen(cmd)))
+	    return current_history()->line;
+    }
+    return NULL;
+}
+
+#else /* not HAVE_LIBEDITLINE */
+
+const char *
+history_find(char *cmd)
+{
+    if (!*cmd)
+	return NULL;
+
+    /* Start at latest entry */
     history_set_pos(history_length);
-#else
-    while (previous_history());
-#endif
 
     /* Anchored backward search for prefix */
     if (history_search_prefix(cmd, -1) == 0)
 	return current_history()->line;
     return NULL;
 }
+#endif /* HAVE_LIBEDITLINE */
 
 
-/* finds and print all occurencies of commands from the history which
- * start with <cmd>
+/* Finds and print all commands in the history that start with <cmd>.
  * Returns the number of found entries on success,
- * and 0 if no such entry exists
+ * and 0 if no such entry exists.
  *
  * Peter Weilbacher 28Jun2004
+ * EAM 2026 - rewrote LIBEDITLINE sections to work with libedit v3.1
  */
+#if defined(HAVE_LIBEDITLINE)
+
+int
+history_find_all(char *cmd)
+{
+    int number = 0; /* each entry found increases this */
+    int entry = 0;
+
+    if (!*cmd)
+	return 0;
+
+    if (history_set_pos(0) == 0) {
+	fprintf(stderr, "ERROR (history_find_all): could not rewind history\n");
+	return 0;
+    }
+    while (next_history()) {
+	entry++;
+	if (!strncmp(cmd, current_history()->line, strlen(cmd))) {
+	    /* why entry+1? */
+	    printf("%5i  %s\n", entry+1, current_history()->line);
+	    number++;
+	}
+    }
+    return number;
+}
+
+#else /* not HAVE_LIBEDITLINE */
+
 int
 history_find_all(char *cmd)
 {
@@ -441,37 +489,25 @@ history_find_all(char *cmd)
     /* Output matching history entries in chronological order (not backwards
      * so we have to start at the beginning of the history list.
      */
-#if !defined(HAVE_LIBEDITLINE)
     if (history_set_pos(0) == 0) {
 	fprintf(stderr, "ERROR (history_find_all): could not rewind history\n");
 	return 0;
     }
-#else /* HAVE_LIBEDITLINE */
-    /* libedit's history_set_pos() does not work properly,
-       so we manually go to the oldest entry. Note that directions
-       are reversed. */
-    while (next_history());
-#endif
     do {
 	found = history_search_prefix(cmd, 1); /* Anchored backward search for prefix */
 	if (found == 0) {
 	    number++;
-#if !defined(HAVE_LIBEDITLINE)
 	    printf("%5i  %s\n", where_history() + history_base, current_history()->line);
 	    /* Advance one step or we find always the same entry. */
 	    if (next_history() == NULL)
 		break; /* finished if stepping didn't work */
-#else /* HAVE_LIBEDITLINE */
-	    /* libedit's history indices are reversed wrt GNU readline */
-	    printf("%5i  %s\n", history_length - where_history() + history_base, current_history()->line);
-	    /* Advance one step or we find always the same entry. */
-	    if (!previous_history())
-		break; /* finished if stepping didn't work */
-#endif
-	} /* (found == 0) */
+	}
     } while (found > -1);
 
     return number;
 }
+
+#endif /* HAVE_LIBEDITLINE */
+
 
 #endif // defined(USE_READLINE) || defined(GNUPLOT_HISTORY)
