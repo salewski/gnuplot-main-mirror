@@ -1390,6 +1390,13 @@ exit_command()
 void
 history_command()
 {
+    if (!interactive) {
+	/* Silently ignore the rest of the line */
+	while (!END_OF_COMMAND)
+	    c_token++;
+	return;
+    }
+
 #if defined(USE_READLINE) || defined(GNUPLOT_HISTORY)
     c_token++;
 

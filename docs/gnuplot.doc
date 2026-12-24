@@ -8551,6 +8551,8 @@ Ffigure_zerror
  The `history` command prints or saves previous commands in the history list,
  or reexecutes a previous entry in the list.  To modify the behavior of this
  command or the location of the saved history file, see `set history`.
+ History is tracked only in interactive sessions; when gnuplot is run from
+ a script or with input from a script, history commands are ignored.
 
  Input lines with `history` as their first command are not stored in the
  command history.
