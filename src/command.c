@@ -1443,9 +1443,8 @@ history_command()
 
     } else {
 	int n = 0;		   /* print only <last> entries */
-	char *tmp;
 	TBOOLEAN append = FALSE;   /* rewrite output file or append it */
-	static char *name = NULL;  /* name of the output file; NULL for stdout */
+	char *name = NULL;  /* name of the output file; NULL for stdout */
 
 	TBOOLEAN quiet = history_quiet;
 	if (!END_OF_COMMAND && almost_equals(c_token,"q$uiet")) {
@@ -1457,15 +1456,14 @@ history_command()
 	if (!END_OF_COMMAND && isanumber(c_token)) {
 	    n = int_expression();
 	}
-	if ((tmp = try_to_get_string())) {
-	    free(name);
-	    name = tmp;
+	if ((name = try_to_get_string())) {
 	    if (!END_OF_COMMAND && almost_equals(c_token, "ap$pend")) {
 		append = TRUE;
 		c_token++;
 	    }
 	}
 	write_history_n(n, (quiet ? "" : name), (append ? "a" : "w"));
+	free(name);
     }
 
 #else
