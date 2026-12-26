@@ -1715,6 +1715,17 @@ record()
 		    scaled_vchar = (1.0/scale) * vchar;
 		    FPRINTF((stderr, "gplt_x11: preset default font to %s hchar = %d vchar = %d \n",
 			     default_font, scaled_hchar, scaled_vchar));
+#ifdef EXTERNAL_X11_WINDOW
+		    /* For external containers we can't resize the window to
+		     * add a status bar later.  Reserve space for it now that
+		     * vchar is known, so the first plot already has the
+		     * correct graph height. */
+		    if (plot->external_container != None
+			&& vchar > 0
+			&& plot->gheight == plot->height) {
+			plot->gheight = plot->height - vchar;
+		    }
+#endif
 		    gp_exec_event(GE_fontprops, plot->width, plot->gheight,
 				  scaled_hchar, scaled_vchar, 0);
 		    /* Set gW/gH to match the actual window, as the Qg
@@ -4096,6 +4107,8 @@ DisplayCoords(plot_struct * plot, const char *s)
 #ifdef EXTERNAL_X11_WINDOW
 		if (plot->external_container != None) {
 		    plot->gheight = plot->height - vchar;
+		    gW = plot->width;
+		    gH = plot->gheight;
 		    display(plot);
 		} else
 #endif
@@ -4363,6 +4376,15 @@ process_configure_notify_event(XEvent *event, TBOOLEAN isRetry )
 	    /* Make sure that unsigned number doesn't underflow. */
 	    if (plot->str[0])
 		plot->gheight = (vchar > plot->height) ? 0 : plot->height - vchar;
+#ifdef EXTERNAL_X11_WINDOW
+	    /* For external containers, always reserve space for the status
+	     * bar even if it's not visible yet.  Otherwise GE_fontprops
+	     * reports the full window height to the inboard, but the
+	     * outboard later uses height-vchar when DisplayCoords appears,
+	     * causing a mismatch in plot scaling. */
+	    else if (plot->external_container != None && vchar > 0)
+		plot->gheight = plot->height - vchar;
+#endif
 	    else
 		plot->gheight = plot->height;
 #endif
