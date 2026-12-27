@@ -54,12 +54,26 @@
      *		el_wgetc(el, &nextchar)
      * instead of
      *		nextchar = getchar()
+     * A library-internal el structure was created by history_init(), but we
+     * can't see that one so we create another that can be passed to el_wgetc().
+     * It is created on first use, not at startup, so that a gnuplot started
+     * in the background does not touch the tty (and get SIGTTOU) early.
      */
     extern EditLine *el;
-    /* el is created on first use, not at startup, so that a gnuplot started
-     * in the background does not touch the tty (and get SIGTTOU) early. */
-    extern void _el_init_lazy(void);
-#endif
+    extern History *el_history;
+    void el_reset_atexit(void);
+    void _el_init_lazy(void);
+
+    #ifdef HAVE_TERMIOS_H
+	#include <termios.h>
+	extern struct termios startup_termios;
+	#define save_termios() tcgetattr(fileno(stdin), &startup_termios)
+	#define restore_termios() tcsetattr(fileno(stdin), TCSADRAIN, &startup_termios)
+    #else
+	#define save_termios()
+	#define restore_termios()
+    #endif
+#endif /* HAVE_LIBEDITLINE */
 
 /* Work-around for editline's use of wchar_t rather than UTF-8 */
 #if defined (HAVE_LIBEDITLINE)

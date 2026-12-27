@@ -66,23 +66,31 @@
 #endif
 
 #if defined(HAVE_LIBEDITLINE)
+
+#ifdef HAVE_TERMIOS_H
+  struct termios startup_termios;
+#endif
+
 EditLine *el = NULL;
+History *el_history = NULL;
 
 void
-_el_reset_atexit(void)
+el_reset_atexit(void)
 {
-    el_end(el);
+//  el_end(el);	/* does not seem to be useful */
+    if (el_history)
+	history_end(el_history);
+    restore_termios();
 }
 
 void
 _el_init_lazy(void)
 {
-    if (!el) {
+    if (!el)
 	el = el_init("gnuplot", stdin, stdout, stderr);
-	gp_atexit(_el_reset_atexit);
-    }
 }
-#endif
+
+#endif /* HAVE_LIBEDITLINE */
 
 /*
  * adaptor routine for gnu libreadline

@@ -318,13 +318,16 @@ main(int argc_orig, char **argv)
 #endif
 
 #if defined(HAVE_LIBEDITLINE)
+    /* Since editline routines modify the terminal settings, save them on entry
+     * to be restored at exit.
+     * Prepare for el_init() but do not call it directly.
+     * el_init() and other readline compatibility settings are done by hist_init().
+     */
+    save_termios();
     rl_readline_name = "Gnuplot";
     rl_terminal_name = getenv("TERM");
-    /* Do not call el_init() here: it modifies the terminal settings, so a
-     * gnuplot started in the background ("gnuplot file.gp &") would be
-     * stopped by SIGTTOU before it plotted anything.  The EditLine handle
-     * is created on first use in getc_wrapper(). */
-    history_init();
+    el_history = history_init();
+    gp_atexit(el_reset_atexit);
 #endif
 
     for (i = 1; i < argc; i++) {
@@ -488,12 +491,6 @@ main(int argc_orig, char **argv)
 	/* update GPVAL_ variables available to user */
 	update_gpval_variables(3);
 
-	/* Execute commands in ~/.gnuplot */
-	init_session();
-
-	if (interactive)
-	   fprintf(stderr, "\n\tTerminal type is now %s\n", term->name);
-
 	if (interactive && term != 0) {		/* not unknown */
 #ifdef GNUPLOT_HISTORY
 #if (defined(HAVE_LIBREADLINE) || defined(HAVE_LIBEDITLINE)) && !defined(_WIN32)
@@ -525,10 +522,18 @@ main(int argc_orig, char **argv)
 	    gp_atexit(wrapper_for_write_history);
 #endif /* GNUPLOT_HISTORY */
 
-#if defined(READLINE) && defined(WGP_CONSOLE)
-	    fprintf(stderr, "Encoding set to '%s'.\n", encoding_names[encoding]);
-#endif
 	}			/* if (interactive && term != 0) */
+
+	/* Execute commands in ~/.gnuplot */
+	init_session();
+
+	if (interactive) {
+	   fprintf(stderr, "\n\tTerminal type is now %s\n", term->name);
+	    #if defined(READLINE) && defined(WGP_CONSOLE)
+		fprintf(stderr, "Encoding set to '%s'.\n", encoding_names[encoding]);
+	    #endif
+	}
+
     } else {
 	/* come back here from int_error() */
 	if (!successful_initialization) {
