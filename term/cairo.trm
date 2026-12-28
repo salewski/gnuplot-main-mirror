@@ -857,8 +857,8 @@ void cairotrm_init()
 				plot.device_xmax /*double width_in_points*/,
 				plot.device_ymax /*double height_in_points*/);
 	    #else
-		/* Output can either be a file or stdout */
-		if (outstr) {
+		/* Output can be a file, a pipe, or stdout */
+		if (outstr && (outstr[0] != '|')) {
 		    surface = cairo_pdf_surface_create(outstr,
 				plot.device_xmax, plot.device_ymax);
 		} else {
