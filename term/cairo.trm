@@ -448,12 +448,14 @@ TERM_PUBLIC void cairotrm_options()
 		case CAIROTRM_CROP:
 			c_token++;
 			if ((cairo_params->terminal == CAIROTERM_PNG) ||
+			    (cairo_params->terminal == CAIROTERM_PDF) ||
 			    (cairo_params->terminal == CAIROTERM_EPS))
 			    cairo_params->crop = TRUE;
 			break;
 		case CAIROTRM_NOCROP:
 			c_token++;
 			if ((cairo_params->terminal == CAIROTERM_PNG) ||
+			    (cairo_params->terminal == CAIROTERM_PDF) ||
 			    (cairo_params->terminal == CAIROTERM_EPS))
 			    cairo_params->crop = FALSE;
 			break;
@@ -819,6 +821,45 @@ cairotrm_set_creation_date(cairo_surface_t *surface)
 #endif
 }
 
+/* "pdfcairo crop": we draw to a new surface. When done, we compute the extents,
+   and copy the contents to the "real" surface. Like the "pdfcrop" tool
+   would. */
+static cairo_t *pdf_real_cr = NULL;
+#define ISCAIROPDF_CROP (!strcmp(term->name, "pdfcairo") && cairo_params->crop)
+static void
+cairopdf_crop_replay(void)
+{
+	cairo_surface_t *rec = cairo_get_target(plot.cr);
+	double x, y, w, h;
+
+	cairo_recording_surface_ink_extents(rec, &x, &y, &w, &h);
+	if (w <= 0 || h <= 0) {
+		/* nothing drawn: keep the full page */
+		x = y = 0;
+		w = plot.device_xmax;
+		h = plot.device_ymax;
+	}
+	cairo_pdf_surface_set_size(cairo_get_target(pdf_real_cr), w, h);
+	cairo_save(pdf_real_cr);
+
+	/* apply the deferred background painting now. The
+	   gp_cairo_solid_background() call in cairotrm_graphics() would otherwise do
+	   this */
+	if (!cairo_params->transparent) {
+	    cairo_set_source_rgb(pdf_real_cr, plot.background.r, plot.background.g, plot.background.b);
+	    cairo_paint(pdf_real_cr);
+	}
+	cairo_translate(pdf_real_cr, -x, -y);
+	cairo_set_source_surface(pdf_real_cr, rec, 0, 0);
+	cairo_paint(pdf_real_cr);
+	cairo_restore(pdf_real_cr);
+	/* cairo_show_page(); called outside */
+
+	cairo_destroy(plot.cr);
+	plot.cr = pdf_real_cr;
+	pdf_real_cr = NULL;
+}
+
 /* "Called once, when the device is first selected."
  * Is the 'main' function of the terminal. */
 void cairotrm_init()
@@ -837,9 +878,8 @@ void cairotrm_init()
 	if (ISCAIROLATEX && !outstr)
 	    os_error(c_token, "cairolatex terminal cannot write to standard output");
 
-	/* We no longer rely on this having been done in cairotrm_reset() */
-	if (plot.cr)
-	    cairo_destroy(plot.cr);
+	/* destroy the cairo contexts */
+	cairotrm_reset();
 
 	/* initialisations */
 	gp_cairo_initialize_plot(&plot);
@@ -989,12 +1029,25 @@ void cairotrm_init()
  * Should clear the terminal. */
 void cairotrm_graphics()
 {
+	if (ISCAIROPDF_CROP && !pdf_real_cr) {
+		/* pdf crop: make a new surface to draw into. We will replay it later */
+		cairo_rectangle_t extents = {0, 0, plot.device_xmax, plot.device_ymax};
+		cairo_surface_t *rec = cairo_recording_surface_create(
+				CAIRO_CONTENT_COLOR_ALPHA, &extents);
+		pdf_real_cr = plot.cr;
+		plot.cr = cairo_create(rec);
+		cairo_surface_destroy(rec);
+	}
+
 	/* Initialize background */
 	plot.background.r = cairo_params->background.r;
 	plot.background.g = cairo_params->background.g;
 	plot.background.b = cairo_params->background.b;
 	gp_cairo_set_background(cairo_params->background);
-	if (ISCAIROLATEX || cairo_params->transparent)
+	/* If we're cropping, don't apply the backgrond color NOW, since we
+	   don't want it to affect the crop bounding box computation. Do it later,
+	   AFTER we have computed the bounding box */
+	if (ISCAIROLATEX || ISCAIROPDF_CROP || cairo_params->transparent)
 		gp_cairo_clear_background(&plot);
 	else
 		gp_cairo_solid_background(&plot);
@@ -1170,6 +1223,8 @@ void cairotrm_text()
 
 	/* finish the page - cairo_destroy still has to be called for the whole documentation
 	 * to be written */
+	if (pdf_real_cr)
+		cairopdf_crop_replay();
 	cairo_show_page(plot.cr);
 	if (strcmp(term->name, "pngcairo") == 0 ||
 		(strcmp(term->name, "cairolatex") == 0 &&
@@ -1212,8 +1267,11 @@ void cairotrm_text()
 /* sent when gnuplot exits and when the terminal or the output change.*/
 void cairotrm_reset()
 {
+	if (pdf_real_cr)
+		cairo_destroy(pdf_real_cr);
 	if (plot.cr)
 		cairo_destroy(plot.cr);
+	pdf_real_cr = NULL;
 	plot.cr = NULL;
 
 #ifdef PSLATEX_DRIVER
@@ -1913,12 +1971,16 @@ START_HELP(pdfcairo)
 "                      {{no}enhanced} {mono|color}",
 "                      {font <font>} {fontscale <scale>}",
 "                      {linewidth <lw>} {rounded|butt|square} {dashlength <dl>}",
-"                      {background <rgbcolor>}",
+"                      {{no}crop} {background <rgbcolor>}",
 "                      {size <XX>{unit},<YY>{unit}}",
 "                      {scale <factor>}",
 "",
 " This terminal processes labels and other text using enhanced formatting",
 " by default.  See `enhanced`.",
+"",
+" The `crop` option trims the page of each plot to the bounding box of the",
+" content, with no margin. This is the same effect as post-processing the",
+" output with the `pdfcrop` tool. The default is `nocrop`.",
 "",
 " The width of all lines in the plot can be modified by the factor <lw>",
 " specified in `linewidth`. The default linewidth is 0.5 points.",
