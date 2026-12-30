@@ -663,6 +663,10 @@ void qt_graphics()
 	qt->out << GEClear;
 	// Initialize the font
 	qt_sendFont();
+	// This is necessary in order to update the aspect ratio after a
+	// window resize event
+	term->v_tic = (unsigned int) (term->v_char/2.5);
+	term->h_tic = (unsigned int) (term->v_char/2.5);
 	// Tell user what scale factor relates term coordinates to pixels
 	term->tscale = qt_oversamplingF;
 
